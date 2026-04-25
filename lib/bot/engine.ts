@@ -25,7 +25,7 @@ export async function processMessage(message: string, ctx: BotContext): Promise<
   if (
     session.unrecognized_count >= 1 &&
     input &&
-    !matchesKnownInput(input, session.state, flow, categories, items)
+    !matchesKnownInput(input, session.state, flow)
   ) {
     return escalate(base, tenant.phone_support)
   }
@@ -106,7 +106,7 @@ function handleMenu(
     nextState: 'CATEGORIE',
     sessionUpdates: {
       unrecognized_count: 0,
-      ...({ pending_category_id: category.id } as unknown as Partial<Session>),
+      pending_category_id: category.id,
     },
   }
 }
@@ -117,9 +117,7 @@ function handleCategorie(
   session: Session,
   items: BotContext['items'],
 ): BotResult {
-  const categoryId = (session as unknown as Record<string, unknown>).pending_category_id as
-    | string
-    | undefined
+  const categoryId = session.pending_category_id
   const categoryItems = categoryId
     ? items.filter((i) => i.category_id === categoryId && i.available)
     : []
@@ -139,7 +137,7 @@ function handleCategorie(
     nextState: 'ARTICLE',
     sessionUpdates: {
       unrecognized_count: 0,
-      ...({ pending_item_id: item.id } as unknown as Partial<Session>),
+      pending_item_id: item.id,
     },
   }
 }
@@ -150,9 +148,7 @@ function handleArticle(
   session: Session,
   ctx: BotContext,
 ): BotResult {
-  const itemId = (session as unknown as Record<string, unknown>).pending_item_id as
-    | string
-    | undefined
+  const itemId = session.pending_item_id
   const item = itemId ? ctx.items.find((i) => i.id === itemId) : undefined
   if (!item) return unrecognized(base)
 
@@ -299,8 +295,6 @@ function matchesKnownInput(
   input: string,
   state: string,
   flow: FlowJson,
-  categories: BotContext['categories'],
-  items: BotContext['items'],
 ): boolean {
   const node = flow.nodes[state]
   if (node?.options?.some((o) => o.key === input)) return true
@@ -310,9 +304,6 @@ function matchesKnownInput(
   if (state === 'PANIER') return ['o', '1', '2'].includes(input)
   if (state === 'TYPE_COMMANDE') return ['1', '2'].includes(input)
   if (state === 'RECAP') return ['o', 'oui', 'n', 'non'].includes(input)
-  // suppress unused warning
-  void categories
-  void items
   return false
 }
 

@@ -72,6 +72,8 @@ export interface Session {
   created_at: string
   updated_at: string
   expires_at: string
+  pending_category_id?: string
+  pending_item_id?: string
 }
 
 export interface CartItem {
