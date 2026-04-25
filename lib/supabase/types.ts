@@ -2,6 +2,7 @@ export type OrderStatus = 'received' | 'preparing' | 'ready' | 'delivered' | 'ca
 export type PaymentStatus = 'pending' | 'paid' | 'failed'
 export type OrderType = 'takeaway' | 'delivery'
 export type TenantPlan = 'starter' | 'pro'
+export type DeliveryStatus = 'none' | 'pending' | 'in_progress' | 'delivered'
 
 export interface Tenant {
   id: string
@@ -93,7 +94,7 @@ export interface Order {
   payment_status: PaymentStatus
   payment_provider: string
   stripe_session_id: string | null
-  delivery_status: string
+  delivery_status: DeliveryStatus
   uber_tracking_url: string | null
   status: OrderStatus
   created_at: string

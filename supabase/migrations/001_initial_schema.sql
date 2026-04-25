@@ -149,3 +149,51 @@ create policy "merchant_update_own_items" on items
   for update using (
     tenant_id in (select tenant_id from tenant_users where user_id = auth.uid())
   );
+
+-- tenant_users: self-read (needed by all policy subqueries)
+create policy "tenant_users_self_read" on tenant_users
+  for select using (user_id = auth.uid());
+
+-- menus
+create policy "merchant_read_own_menus" on menus
+  for select using (
+    tenant_id in (select tenant_id from tenant_users where user_id = auth.uid())
+  );
+
+-- categories
+create policy "merchant_read_own_categories" on categories
+  for select using (
+    tenant_id in (select tenant_id from tenant_users where user_id = auth.uid())
+  );
+
+-- options
+create policy "merchant_read_own_options" on options
+  for select using (
+    tenant_id in (select tenant_id from tenant_users where user_id = auth.uid())
+  );
+
+-- flows
+create policy "merchant_read_own_flows" on flows
+  for select using (
+    tenant_id in (select tenant_id from tenant_users where user_id = auth.uid())
+  );
+
+-- sessions (read-only for merchant; bot uses service role)
+create policy "merchant_read_own_sessions" on sessions
+  for select using (
+    tenant_id in (select tenant_id from tenant_users where user_id = auth.uid())
+  );
+
+-- Performance indexes
+create index idx_menus_tenant on menus(tenant_id);
+create index idx_categories_tenant on categories(tenant_id);
+create index idx_categories_menu on categories(menu_id);
+create index idx_items_tenant on items(tenant_id);
+create index idx_items_category on items(category_id);
+create index idx_options_tenant on options(tenant_id);
+create index idx_options_item on options(item_id);
+create index idx_sessions_expires on sessions(expires_at);
+create index idx_orders_tenant_created on orders(tenant_id, created_at desc);
+create index idx_orders_stripe_session on orders(stripe_session_id) where stripe_session_id is not null;
+create index idx_orders_session on orders(session_id) where session_id is not null;
+create index idx_tenant_users_user on tenant_users(user_id);
