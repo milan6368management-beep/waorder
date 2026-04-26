@@ -2,13 +2,12 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
-interface ItemWithCategory {
+export interface ItemWithCategory {
   id: string
   name_fr: string
   price_chf: number
   available: boolean
-  // Supabase foreign-key join returns an array (one-to-many shape)
-  categories: { name_fr: string }[] | null
+  categories: { name_fr: string } | null
 }
 
 export function MenuToggleClient({ items }: { items: ItemWithCategory[] }) {
@@ -17,15 +16,19 @@ export function MenuToggleClient({ items }: { items: ItemWithCategory[] }) {
   )
 
   async function toggle(id: string) {
-    const current = availability[id]
-    const next = current === undefined ? false : !current
+    const current = availability[id] ?? false
+    const next = !current
     setAvailability((prev) => ({ ...prev, [id]: next }))
     const supabase = createClient()
-    await supabase.from('items').update({ available: next }).eq('id', id)
+    const { error } = await supabase.from('items').update({ available: next }).eq('id', id)
+    if (error) {
+      setAvailability((prev) => ({ ...prev, [id]: current }))
+      console.error('Toggle failed:', error.message)
+    }
   }
 
   const byCategory = items.reduce<Record<string, ItemWithCategory[]>>((acc, item) => {
-    const cat = item.categories?.[0]?.name_fr ?? 'Autres'
+    const cat = item.categories?.name_fr ?? 'Autres'
     const existing = acc[cat]
     if (existing === undefined) {
       acc[cat] = [item]
