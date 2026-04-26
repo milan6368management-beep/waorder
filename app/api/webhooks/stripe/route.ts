@@ -5,6 +5,8 @@ import { StripeProvider } from '@/lib/payments/stripe'
 import { sendTextMessage } from '@/lib/whatsapp/client'
 import type { Tenant } from '@/lib/supabase/types'
 
+export const runtime = 'nodejs'
+
 export async function POST(req: NextRequest) {
   const payload = await req.text()
   const signature = req.headers.get('stripe-signature') ?? ''
@@ -26,6 +28,7 @@ export async function POST(req: NextRequest) {
       status: result.status === 'paid' ? 'received' : 'cancelled',
     })
     .eq('id', result.orderId)
+    .eq('payment_status', 'pending')  // idempotency: only process once
     .select('*, tenants(*)')
     .single()
 

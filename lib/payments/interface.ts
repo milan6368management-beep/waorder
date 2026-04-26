@@ -1,4 +1,4 @@
-import type { Order, Tenant } from '@/lib/supabase/types'
+import type { Order } from '@/lib/supabase/types'
 
 export interface PaymentResult {
   orderId: string
