@@ -6,8 +6,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (!user) redirect('/admin/login')
-  if (user.email !== process.env.ADMIN_EMAIL) redirect('/admin/login')
+  const adminEmail = process.env.ADMIN_EMAIL
+  if (!user || !adminEmail || user.email !== adminEmail) redirect('/admin/login')
 
   return (
     <div className="min-h-screen bg-gray-50">

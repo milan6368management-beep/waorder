@@ -5,17 +5,25 @@ import { createClient } from '@/lib/supabase/client'
 export default function AdminLoginPage() {
   const [sent, setSent] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL ?? ''
 
   async function handleLogin() {
     setLoading(true)
+    setError('')
     try {
       const supabase = createClient()
-      await supabase.auth.signInWithOtp({
+      const { error: otpError } = await supabase.auth.signInWithOtp({
         email: adminEmail,
         options: { emailRedirectTo: `${window.location.origin}/admin` },
       })
+      if (otpError) {
+        setError(otpError.message)
+        return
+      }
       setSent(true)
+    } catch {
+      setError('Erreur réseau')
     } finally {
       setLoading(false)
     }
@@ -31,13 +39,18 @@ export default function AdminLoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center">
-      <button
-        onClick={() => void handleLogin()}
-        disabled={loading}
-        className="bg-black text-white px-6 py-3 rounded-lg font-medium disabled:opacity-50"
-      >
-        {loading ? 'Envoi...' : 'Connexion admin'}
-      </button>
+      <div className="flex flex-col items-center gap-3">
+        <button
+          onClick={() => void handleLogin()}
+          disabled={loading}
+          className="bg-black text-white px-6 py-3 rounded-lg font-medium disabled:opacity-50"
+        >
+          {loading ? 'Envoi...' : 'Connexion admin'}
+        </button>
+        {error && (
+          <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>
+        )}
+      </div>
     </div>
   )
 }

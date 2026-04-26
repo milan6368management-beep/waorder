@@ -15,7 +15,8 @@ export async function POST(req: NextRequest) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (!user || user.email !== process.env.ADMIN_EMAIL) {
+  const adminEmail = process.env.ADMIN_EMAIL
+  if (!adminEmail || !user || user.email !== adminEmail) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -36,16 +37,29 @@ export async function POST(req: NextRequest) {
     .select()
     .single()
 
-  if (error ?? !tenant) {
+  if (error || !tenant) {
     return NextResponse.json({ error: error?.message ?? 'Insert failed' }, { status: 400 })
   }
 
-  await service.from('flows').insert({
-    tenant_id: tenant.id,
-    flow_json: { initial: 'ACCUEIL', nodes: {} },
-  })
+  const { error: flowError } = await service
+    .from('flows')
+    .insert({ tenant_id: tenant.id, flow_json: { initial: 'ACCUEIL', nodes: {} } })
 
-  await service.auth.admin.inviteUserByEmail(body.merchant_email)
+  if (flowError) {
+    return NextResponse.json(
+      { error: 'Tenant créé mais flow manquant: ' + flowError.message },
+      { status: 500 },
+    )
+  }
+
+  const { error: inviteError } = await service.auth.admin.inviteUserByEmail(body.merchant_email)
+
+  if (inviteError) {
+    return NextResponse.json(
+      { tenant, warning: 'Invitation échouée: ' + inviteError.message },
+      { status: 207 },
+    )
+  }
 
   return NextResponse.json({ tenant })
 }
