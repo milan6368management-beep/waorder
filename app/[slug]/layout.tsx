@@ -1,5 +1,6 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 
 export default async function MerchantLayout({
   children,
@@ -14,9 +15,9 @@ export default async function MerchantLayout({
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect(`/${slug}/login`)
 
-  // Verify user belongs to this tenant
-  const service = createServiceClient()
-  const { data: tenant } = await service
+  // Use cookie-bound client for both queries — RLS acts as defense-in-depth.
+  // merchant_read_own policy on tenants allows reads when user is in tenant_users.
+  const { data: tenant } = await supabase
     .from('tenants')
     .select('id, name')
     .eq('slug', slug)
@@ -24,7 +25,7 @@ export default async function MerchantLayout({
 
   if (!tenant) redirect(`/${slug}/login`)
 
-  const { data: tenantUser } = await service
+  const { data: tenantUser } = await supabase
     .from('tenant_users')
     .select('id')
     .eq('tenant_id', tenant.id)
@@ -38,9 +39,9 @@ export default async function MerchantLayout({
       <nav className="bg-white border-b px-6 py-3 flex items-center justify-between">
         <span className="font-bold text-lg">{tenant.name}</span>
         <div className="flex gap-4 text-sm">
-          <a href={`/${slug}`} className="hover:underline">Commandes</a>
-          <a href={`/${slug}/menu`} className="hover:underline">Menu</a>
-          <a href={`/${slug}/stats`} className="hover:underline">Stats</a>
+          <Link href={`/${slug}`} className="hover:underline">Commandes</Link>
+          <Link href={`/${slug}/menu`} className="hover:underline">Menu</Link>
+          <Link href={`/${slug}/stats`} className="hover:underline">Stats</Link>
         </div>
       </nav>
       <main className="p-6">{children}</main>

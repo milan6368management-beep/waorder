@@ -3,23 +3,39 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useParams } from 'next/navigation'
 
+const SLUG_RE = /^[a-z0-9-]+$/
+
 export default function MerchantLoginPage() {
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const params = useParams()
-  const slug = params.slug as string
+  const slug = typeof params.slug === 'string' ? params.slug : ''
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
-    const supabase = createClient()
-    await supabase.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: `${window.location.origin}/${slug}` },
-    })
-    setSent(true)
-    setLoading(false)
+    setError(null)
+    try {
+      const supabase = createClient()
+      const safeSlug = SLUG_RE.test(slug) ? slug : ''
+      const { error: otpError } = await supabase.auth.signInWithOtp({
+        email,
+        options: {
+          emailRedirectTo: safeSlug
+            ? `${window.location.origin}/${safeSlug}`
+            : window.location.origin,
+        },
+      })
+      if (otpError) {
+        setError(otpError.message)
+        return
+      }
+      setSent(true)
+    } finally {
+      setLoading(false)
+    }
   }
 
   if (sent) {
@@ -37,6 +53,9 @@ export default function MerchantLoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
       <form onSubmit={handleSubmit} className="bg-white p-8 rounded-xl shadow-sm w-full max-w-sm">
         <h1 className="text-2xl font-bold mb-6">Connexion</h1>
+        {error && (
+          <p className="text-red-600 text-sm mb-4">{error}</p>
+        )}
         <input
           type="email"
           value={email}
